@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Dusun Salehan - Web Resmi & Katalog UMKM</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=1.0.1">
+    
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script> 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- UBAH PATH NYA JADI GINI -->
+    
+
+    <script>
+        tailwind.config = {
+            theme: {
+                screens: {
+                    'xs': '475px', 'sm': '640px', 'md': '768px',
+                    'lg': '1024px', 'xl': '1280px', '2xl': '1536px',
+                },
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        salehan: {
+                            50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0',
+                            400: '#34d399', 500: '#10b981', 600: '#059669',
+                            700: '#047857', 900: '#064e3b', 950: '#022c22',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        
+        <script>
+
+    // ===== FETCH DATA =====
+    async function fetchUmkmData() {
+        const { data, error } = await supabaseClient
+         .from('umkm')
+         .select('*')
+         .order('created_at', { ascending: false });
+        if (error) {
+            console.error(error);
+            return mockUmkmList;
+        }
+        return data.length? data : mockUmkmList;
+    }
+
+    async function fetchNewsData() {
+        const { data, error } = await supabaseClient
+         .from('berita')
+         .select('*')
+         .order('created_at', { ascending: false });
+        if (error) {
+            console.error(error);
+            return mockNewsList;
+        }
+        return data.length? data : mockNewsList;
+    }
+
+    async function fetchMapsData() {
+        const { data, error } = await supabaseClient
+         .from('maps_config')
+         .select('*')
+         .eq('id', 1)
+         .single();
+        if (error) return;
+
+        const srcMatch = data.iframe_code.match(/src="([^"]+)"/);
+        if (srcMatch) document.getElementById('gmaps-iframe').src = srcMatch[1];
+        if (data.maps_link) document.getElementById('peta-link').href = data.maps_link;
+    }
+
+    // ===== FUNGSI SAVE UMKM - BIAR GA DUPLIKAT =====
+    async function saveUmkm(e) {
+        e.preventDefault(); // Cegah submit 2x
+
+        const btn = e.target.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+
+        const dataUmkm = {
+            name: document.getElementById('umkm-name').value,
+            category: document.getElementById('umkm-category').value,
+            description: document.getElementById('umkm-desc').value,
+            phone: document.getElementById('umkm-phone').value,
+            image: document.getElementById('umkm-image').value || null
+        };
+
+        const { error } = await supabaseClient.from('umkm').insert([dataUmkm]);
+
+        if (error) {
+            Swal.fire('Gagal!', error.message, 'error');
+        } else {
+            Swal.fire('Berhasil!', 'UMKM ditambahkan', 'success');
+            document.getElementById('form-umkm').reset();
+            renderUMKM();
+        }
+
+        btn.disabled = false;
+        btn.textContent = 'Simpan UMKM';
+    }
+
+    // ===== LOAD AWAL + PASANG EVENT CUMA 1X =====
+    window.addEventListener('DOMContentLoaded', () => {
+        renderUMKM();
+        renderBerita();
+        fetchMapsData();
+        // Pasang event submit form UMKM di sini, bukan di HTML
+        document.getElementById('form-umkm')?.addEventListener('submit', saveUmkm);
+    });
+</script>
+</head>
+<body class="text-gray-800 antialiased selection:bg-green-600 selection:text-white"> <!-- FIX: salehan-500 -> green-600 -->
+
+    <div class="fixed inset-0 bg-grid-pattern pointer-events-none z-[-1]"></div>
+
+    <!-- NAV UTAMA: LOGO KIRI, PILL TENGAH, KAN KOSONG -->
+    <nav class="fixed top-3 sm:top-6 left-0 right-0 z-40 px-4 sm:px-6 lg:px-8" data-aos="fade-down" data-aos-duration="800">
+        <div class="mx-auto w-full max-w-7xl">
+            <div class="glass-nav rounded-2xl transition-all duration-300">
+                <div class="px-3 py-2 sm:px-4 sm:py-2">
+                    <div class="flex items-center justify-between gap-2">
+    
+                        <!-- 1. KIRI: LOGO -->
+                        <div class="flex-shrink-0 flex items-center gap-1.5 sm:gap-2 cursor-pointer group" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+                            <div class="w-7 h-7 sm:w-8 sm:h-8 bg-gray-900 group-hover:bg-green-600 transition-colors duration-300 text-white rounded-full flex items-center justify-center text-[10px] sm:text-xs shadow-md">
+                                <i class="fa-solid fa-leaf"></i>
+                            </div>
+                            <span class="font-extrabold text-sm sm:text-base text-gray-900 tracking-tight">Salehan.</span>
+                        </div>
+    
+                        <!-- 2. TENGAH: DESKTOP PILL -->
+                        <div id="navbar-pill" class="hidden lg:flex items-center gap-0.5 bg-[#f4f6f8] p-1 rounded-full shadow-inner w-fit">
+                            <a href="#profil" data-target="profil" class="nav-link flex items-center gap-1.5 text-gray-600 font-semibold transition-all duration-300 px-2 xl:px-3 py-1.5 rounded-full text-[11px] xl:text-xs hover:bg-white hover:text-green-600 whitespace-nowrap">
+                                <i class="fa-solid fa-house text-[11px]"></i> <span class="hidden xl:inline">Profil</span>
+                            </a>
+                            <a href="#peta" data-target="peta" class="nav-link flex items-center gap-1.5 text-gray-600 font-semibold transition-all duration-300 px-2 xl:px-3 py-1.5 rounded-full text-[11px] xl:text-xs hover:bg-white hover:text-green-600 whitespace-nowrap">
+                                <i class="fa-solid fa-location-dot text-[11px]"></i> <span class="hidden xl:inline">Lokasi</span>
+                            </a>
+                            <a href="#berita" data-target="berita" class="nav-link flex items-center gap-1.5 text-gray-600 font-semibold transition-all duration-300 px-2 xl:px-3 py-1.5 rounded-full text-[11px] xl:text-xs hover:bg-white hover:text-green-600 whitespace-nowrap">
+                                <i class="fa-solid fa-newspaper text-[11px]"></i> <span class="hidden xl:inline">Berita</span>
+                            </a>
+                            <a href="#umkm" data-target="umkm" class="nav-link flex items-center gap-1.5 text-gray-600 font-semibold transition-all duration-300 px-2 xl:px-3 py-1.5 rounded-full text-[11px] xl:text-xs hover:bg-white hover:text-green-600 whitespace-nowrap">
+                                <i class="fa-solid fa-store text-[11px]"></i> <span class="hidden xl:inline">UMKM</span>
+                            </a>
+                        </div>
+    
+                        <!-- 3. KANAN: HAMBURGER -->
+                        <div class="lg:hidden">
+                            <button id="mobile-menu-btn" aria-label="Buka Menu" class="text-gray-900 bg-gray-100/80 active:bg-gray-200 focus:outline-none p-1.5 rounded-full w-9 h-9 flex items-center justify-center transition-colors">
+                                <i id="mobile-menu-icon" class="fa-solid fa-bars text-sm"></i>
+                            </button>
+                        </div>
+    
+                    </div>
+    
+                    <!-- 4. DROPDOWN MOBILE MENU -->
+                    <div id="mobile-menu" class="hidden lg:hidden absolute top-full mt-2 left-3 right-3 bg-white/95 backdrop-blur-2xl rounded-2xl shadow-2xl overflow-hidden border border-gray-100 p-2">
+                        <a href="#profil" data-target="profil" class="mobile-nav-link block px-4 py-3 text-sm font-bold text-gray-800 hover:bg-green-50 hover:text-green-600 rounded-xl mb-1 flex items-center justify-between">
+                            <span>Profil Dusun</span><i class="fa-solid fa-chevron-right text-xs text-gray-400"></i>
+                        </a>
+                        <a href="#peta" data-target="peta" class="mobile-nav-link block px-4 py-3 text-sm font-bold text-gray-800 hover:bg-green-50 hover:text-green-600 rounded-xl mb-1 flex items-center justify-between">
+                            <span>Peta Lokasi</span><i class="fa-solid fa-chevron-right text-xs text-gray-400"></i>
+                        </a>
+                        <a href="#berita" data-target="berita" class="mobile-nav-link block px-4 py-3 text-sm font-bold text-gray-800 hover:bg-green-50 hover:text-green-600 rounded-xl mb-1 flex items-center justify-between">
+                            <span>Berita & Kegiatan</span><i class="fa-solid fa-chevron-right text-xs text-gray-400"></i>
+                        </a>
+                        <a href="#umkm" data-target="umkm" class="mobile-nav-link block px-4 py-3 text-sm font-bold text-white bg-green-600 active:bg-green-700 rounded-xl text-center mt-2 shadow-lg shadow-green-600/25">
+                            Jelajahi UMKM Desa
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <style>
+        /* ACTIVE STATE */
+        .nav-link.active,.mobile-nav-link.active {
+            background-color: #dcfce7;
+            color: #16a34a;
+        }
+        .mobile-nav-link.active i {
+            color: #16a34a;
+        }
+        /* Biar glass-nav nya blur beneran */
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        </style>
+
+<section id="profil" class="pt-28 pb-12 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <div class="space-y-8 sm:space-y-12">
+
+        <!-- BARIS 1: CUMA CARD GEDE AJA -->
+        <div class="grid grid-cols-1 gap-6 sm:gap-8">
+            <div class="bg-white rounded-2xl sm:rounded-[2.5rem] p-6 sm:p-10 lg:p-12 border border-gray-100 shadow-lg relative overflow-hidden group" data-aos="zoom-in-up">
+                <div class="absolute -right-16 -top-16 w-48 h-48 sm:w-64 sm:h-64 bg-salehan-500/10 rounded-full blur-3xl group-hover:bg-salehan-500/20 transition-all duration-700"></div>
+                <div class="relative z-10 h-full flex-col justify-between">
+                    <div>
+                        <div class="inline-flex items-center px-3.5 py-1.5 bg-gray-900 text-white rounded-full font-bold text-xs tracking-widest uppercase mb-6 sm:mb-8 shadow-sm">
+                            <span class="w-1.5 h-1.5 rounded-full bg-salehan-400 mr-2 animate-pulse"></span>
+                            Selamat Datang di
+                        </div>
+                        <h1 class="font-heading text-3xl xs:text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-gray-900 leading-[1.1] mb-4 sm:mb-6">
+                            Dusun <span class="text-transparent bg-clip-text bg-gradient-to-r from-salehan-600 to-teal-400 text-glow">Salehan.</span>
+                        </h1>
+                        <p class="text-base sm:text-lg lg:text-xl text-gray-500 leading-relaxed max-w-2xl font-medium">
+                            Sebuah harmoni antara tradisi guyub rukun dan semangat kemandirian ekonomi. Wilayah asri yang bergerak maju melalui inovasi warga.
+                        </p>
+                    </div>
+                    <div class="mt-8 sm:mt-10 flex-wrap gap-3 sm:gap-4">
+                        <a href="#umkm" class="w-full xs:w-auto inline-flex items-center justify-center bg-gray-900 hover:bg-gray-800 text-white px-6 py-3.5 sm:px-8 sm:py-4 rounded-full font-semibold text-xs sm:text-sm transition-transform active:scale-95 shadow-lg">
+                            Lihat Potensi UMKM <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
+                        </a>
+                        <a href="#peta" class="w-full xs:w-auto inline-flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-800 px-6 py-3.5 sm:px-8 sm:py-4 rounded-full font-semibold text-xs sm:text-sm transition-colors">
+                            Peta Lokasi
+                        </a>
+                    </div>
+
+                    <!-- GAMBAR PINDAH KE SINI, DI BAWAH TOMBOL -->
+                    <div class="mt-8 sm:mt-10 max-w-4xl mx-auto bg-gray-200 rounded-2xl sm:rounded-[2.5rem] overflow-hidden relative aspect-video shadow-2xl hover:shadow-[0_20px_50px_rgba(0,0,0,0.25)] transition-shadow duration-500 group" data-aos="zoom-in-up" data-aos-delay="100">
+                        <img src="./assets/gapura-sisi-utara-salehan.jpeg" alt="Suasana Dusun Salehan" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                        <div class="absolute inset-0 bg-gradient-to-t from-gray-950/80 via-gray-950/20 to-transparent"></div>
+                        <div class="absolute bottom-5 left-5 right-5 sm:bottom-6 sm:left-6 sm:right-6">
+                            <p class="text-white font-heading font-bold text-lg sm:text-xl leading-tight">Kehidupan Asri,<br>Damai & Berdaya</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- BARIS 2: WILAYAH AKTIF + PUSAT UMKM - TETEP -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+            <div class="md:col-span-1 bg-salehan-950 rounded-2xl sm:rounded-[2.5rem] p-6 sm:p-8 text-white flex flex-col justify-center relative overflow-hidden shadow-lg" data-aos="zoom-in-up" data-aos-delay="200">
+                <h3 class="text-salehan-400 font-bold text-xs uppercase tracking-widest mb-2">Wilayah Aktif</h3>
+                <div class="flex items-baseline gap-2">
+                    <span class="font-heading text-5xl sm:text-6xl font-extrabold tracking-tighter">RT</span>
+                    <span class="font-heading text-3xl sm:text-4xl font-bold text-gray-300">04/05</span>
+                </div>
+                <p class="text-gray-400 text-xs sm:text-sm mt-3 font-medium leading-relaxed">Menjadi motor utama penggerak ekonomi kreatif warga desa.</p>
+            </div>
+
+            <div class="md:col-span-2 bg-white rounded-2xl sm:rounded-[2.5rem] p-6 sm:p-8 border border-gray-200 shadow-lg flex flex-col justify-center" data-aos="zoom-in-up" data-aos-delay="300">
+                <div class="flex items-center gap-4 sm:gap-6">
+                    <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl sm:rounded-full bg-salehan-50 text-salehan-600 flex-shrink-0 flex items-center justify-center text-xl sm:text-2xl border border-salehan-100">
+                        <i class="fa-solid fa-shop"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-heading font-extrabold text-xl sm:text-2xl text-gray-900">Pusat UMKM Lokal</h3>
+                        <p class="text-gray-500 font-medium text-xs sm:text-sm mt-1">Mendukung karya dan usaha warga sekitar secara mandiri.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    
+            <!-- BARIS 3: BERITA + LIST UMKM DARI DATABASE -->
+            <div id="berita-terbaru" class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+                
+                <!-- KIRI: BERITA TERBARU -->
+                <div class="lg:col-span-2 bg-white rounded-2xl p-6 sm:p-8 border border-gray-200 shadow-lg" data-aos="fade-up">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="font-heading font-extrabold text-2xl text-gray-900">Berita Terbaru</h2>
+                        <a href="./berita.html" class="text-green-600 text-sm font-bold hover:text-salehan-700 flex items-center gap-1">
+                            Lihat Semua 
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </a>
+                    </div>
+                    <div id="list-berita" class="space-y-5">
+                        <p class="text-gray-400 text-sm">Loading berita...</p>
+                    </div>
+
+                </div>
+    
+                <!-- KANAN: UMKM UNGGULAN -->
+                <div class="bg-white rounded-2xl p-6 sm:p-8 border border-gray-200 shadow-lg" data-aos="fade-up">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="font-heading font-extrabold text-2xl text-gray-900">UMKM Unggulan</h2>
+                        <a href="./umkm.html" class="text-salehan-600 text-sm font-bold hover:text-salehan-700 flex items-center gap-1">
+                            Lihat Semua
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </a>
+                    </div>
+                    <div id="list-umkm" class="space-y-4">
+                        <p class="text-gray-400 text-sm">Loading UMKM...</p>
+                    </div>
+                </div>
+    
+            </div>
+    
+        </div>
+    </section>
+
+    <section id="peta" class="py-8 sm:py-12 relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-white rounded-[2rem] sm:rounded-[3rem] p-4 sm:p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.04)] border-gray-100" data-aos="fade-up" data-aos-duration="800">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 sm:mb-8 px-2 sm:px-6 pt-2">
+                    <div>
+                        <span class="text-salehan-500 font-bold tracking-widest uppercase text-xs mb-1 block">Satelit GPS</span>
+                        <h2 class="font-heading text-2xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">Titik Lokasi Dusun</h2>
+                    </div>
+                    <!-- LINK UDAH DIGANTI -->
+                    <a id="peta-link" href="https://www.google.com/maps/d/u/0/viewer?mid=1Y_p01tTtqhEF9Q55PLxwD3cK8WbEJmk" target="_blank" rel="noopener" class="mt-3 sm:mt-0 text-xs sm:text-sm font-bold text-salehan-600 hover:text-salehan-700 bg-salehan-50 active:bg-salehan-100 px-4 py-2.5 rounded-full transition-colors inline-flex items-center">
+                        Buka di Google Maps <i class="fa-solid fa-external-link-alt ml-1.5"></i>
+                    </a>
+                </div>
+    
+                <!-- GAMBAR MAPS DENGAN ZOOM -->
+                <div class="relative w-full rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-gray-100 shadow-inner">
+                    <div id="mapContainer" class="w-full overflow-hidden">
+                        <img
+                            id="mapImage"
+                            src="./assets/koordinat-dusun-salehan-3.jpg"
+                            alt="Peta Lokasi Dusun Salehan"
+                            class="w-full h-auto object-contain transition-transform duration-300 ease-out origin-center bg-gray-200"
+                        >
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="berita" class="py-12 sm:py-20 relative z-10 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-8 sm:mb-12 flex-col md:flex-row justify-between items-start md:items-end gap-4" data-aos="fade-up">
+                <div>
+                    <span class="text-green-600 font-bold tracking-widest uppercase text-xs sm:text-sm mb-1.5 block">Kabar Terkini</span> <!-- FIX: salehan-500 -> green-600 -->
+                    <h2 class="font-heading text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight leading-tight">Berita & Kegiatan Warga</h2>
+                </div>
+                <p class="text-gray-500 text-xs sm:text-sm font-medium max-w-md">
+                    Informasi seputar kegiatan kemasyarakatan, agenda rutin, dan kabar terkini di wilayah RT 04 & RT 05.
+                </p>
+            </div>
+    
+            <!-- GRID BERITA -->
+            <div id="kabar-terkini-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8"></div>
+    
+            <div class="text-center mt-8">
+                <a href="./berita.html" class="inline-block font-bold text-green-600 hover:text-green-700 hover:underline transition">Lihat Semua Berita <i class="fa-solid fa-arrow-right ml-1"></i></a> <!-- FIX: salehan-600 -> green-600 -->
+            </div>
+        </div>
+    </section>
+
+    <section id="umkm" class="pt-12 sm:pt-20 pb-20 sm:pb-28 relative z-10 bg-white rounded-t-[2.5rem] sm:rounded-t-[3.5rem] shadow-[0_-20px_50px_-15px_rgba(0,0,0,0.03)] border-t border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-8 sm:mb-12 flex flex-col md:flex-row justify-between items-start md:items-end gap-4" data-aos="fade-up">
+                <div>
+                    <span class="text-salehan-600 font-bold tracking-widest uppercase text-xs sm:text-sm mb-1.5 block">Potensi Lokal</span>
+                    <h2 class="font-heading text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight leading-tight">Jelajah UMKM</h2>
+                </div>
+                <p class="text-gray-500 text-xs sm:text-sm font-medium max-w-sm md:text-right">
+                    Dukung pertumbuhan ekonomi desa dengan membeli karya dan produk usaha tetangga kita sendiri.
+                </p>
+            </div>
+            <div id="umkm-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6"></div>
+            <div id="empty-state" class="hidden text-center py-16 px-4">
+                <div class="w-20 h-20 bg-gray-100 text-gray-400 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+                    <i class="fa-solid fa-store-slash"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-1">Belum Ada Data UMKM</h3>
+                <p class="text-gray-500 text-sm">Data katalog dapat ditambahkan via Web Admin Backend.</p>
+            </div>
+        </div>
+
+    </section>
+
+    <div id="mapModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[999] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-4xl h-[80vh] overflow-hidden shadow-2xl relative flex-col">
+            <div class="p-4 border-b flex justify-between items-center">
+                <h3 id="mapModalTitle" class="font-bold text-lg text-gray-900"></h3>
+                <button onclick="closeMapModal()" class="bg-gray-100 hover:bg-gray-200 rounded-full w-9 h-9 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <iframe id="mapFrame" src="" class="w-full flex-1 border-0"></iframe>
+        </div>
+    </div>        
+
+    <div id="news-detail-overlay" class="fixed inset-0 bg-white z-50 transform translate-x-full transition-transform duration-500 ease-in-out custom-scroll overflow-y-auto">
+        <div class="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-gray-100 px-4 py-3 sm:px-8 sm:py-4 flex justify-between items-center shadow-xs">
+            <button onclick="closeNews()" aria-label="Kembali" class="group flex items-center gap-2 text-gray-900 font-bold hover:text-salehan-600 transition-colors bg-gray-100 hover:bg-gray-200 px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm active:scale-95">
+                <i class="fa-solid fa-arrow-left transition-transform group-hover:-translate-x-1"></i>
+                <span>Kembali</span>
+            </button>
+            <span class="font-heading font-extrabold text-sm sm:text-base text-gray-900 tracking-tight">Salehan<span class="text-salehan-500">.</span> News</span>
+        </div>
+        <article class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-12 pb-20">
+            <div class="mb-6 sm:mb-8">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <span id="detail-category" class="text-salehan-600 font-bold text-[10px] sm:text-xs uppercase tracking-wider bg-salehan-50 px-3 py-1 rounded-full border border-salehan-100">Kategori</span>
+                    <span id="detail-date" class="text-gray-400 text-xs font-medium flex items-center"><i class="fa-regular fa-calendar mr-1.5"></i> Tanggal</span>
+                </div>
+                <h1 id="detail-title" class="font-heading text-2xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 leading-snug tracking-tight mb-4">Judul Artikel</h1>
+            </div>
+            <div class="w-full h-[220px] sm:h-[380px] lg:h-[440px] rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden mb-8 shadow-md">
+                <img id="detail-image" src="" alt="Cover" class="w-full h-full object-cover">
+            </div>
+            <div id="detail-body" class="text-gray-600 text-sm sm:text-base lg:text-lg leading-relaxed space-y-4 sm:space-y-6"></div>
+            <div class="mt-12 pt-6 border-t border-gray-100 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="font-bold text-gray-900 text-xs sm:text-sm">Bagikan:</span>
+                    <button onclick="copyLink(event)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-100 hover:bg-salehan-50 text-gray-600 hover:text-salehan-600 flex items-center justify-center transition-colors active:scale-95" title="Salin Link">
+                        <i class="fa-solid fa-link text-xs sm:text-sm"></i>
+                    </button>
+                </div>
+                <span class="text-xs font-semibold text-gray-400">Admin Dusun Salehan</span>
+            </div>
+        </article>
+    </div>
+
+    <footer class="bg-white border-t border-gray-100 py-8 sm:py-12 relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <!-- BARIS 1: LOGO DESA + NAV + KETERANGAN KKN -->
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left pb-8 border-b border-gray-100 mb-8">
+                
+                <!-- KIRI: LOGO DESA -->
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 bg-gray-900 text-white rounded-full flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-leaf"></i>
+                    </div>
+                    <span class="font-heading font-extrabold text-lg text-gray-900 tracking-tight">Salehan.</span>
+                </div>
+    
+                <!-- TENGAH: NAV -->
+                <div class="flex gap-4 sm:gap-6 text-xs sm:text-sm font-semibold text-gray-500 order-first md:order-none">
+                    <a href="#profil" class="hover:text-salehan-600 transition-colors py-1">Profil</a>
+                    <a href="#berita" class="hover:text-salehan-600 transition-colors py-1">Berita</a>
+                    <a href="#umkm" class="hover:text-salehan-600 transition-colors py-1">UMKM</a>
+                </div>
+    
+                <!-- KANAN: KETERANGAN KKN - IDE 3 -->
+                <div class="flex items-center gap-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-2xl border-green-200 p-3">
+                    <img src="./assets/logo-kkn.png" alt="Logo KKN UST 2026" class="w-12 h-12 rounded-full bg-white p-1 flex-shrink-0">
+                    <div class="text-left">
+                        <p class="text-[10px] text-green-700 font-semibold">Website ini dikembangkan oleh</p>
+                        <p class="font-bold text-green-900 text-sm">KKN UST 2026 - PADEPOKAN 61</p>
+                        <p class="text-[10px] text-green-600 italic">"Memberdayakan Masyarakat, Menguatkan UMKM"</p>
+                    </div>
+                </div>
+            </div>
+    
+            <!-- BARIS 2: COPYRIGHT -->
+            <div class="text-center">
+                <p class="text-xs sm:text-sm font-medium text-gray-400">
+                    &copy; 2026 Dusun Salehan (RT 04 / RT 05). All rights reserved.
+                </p>
+            </div>
+    
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    // ========== INIT AOS DULU ==========
+    AOS.init({ once: true, offset: 20, duration: 700 });
+
+    // ========== INIT SUPABASE - PASTIIN BENER ==========
+    const SUPABASE_URL = 'https://bazdgotwoimbulcoogyv.supabase.co' // GANTI
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJhemRnb3R3b2ltYnVsY29vZ3l2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2MDkxMDMsImV4cCI6MjEwMDE4NTEwM30.91D_i5IaS3LckuO8oma7uKoDTdMm0zk5G7_mF7aqevw' // GANTI
+    const { createClient } = supabase // Destructure dulu
+    
+
+    // ========== MENU ==========
+    const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-link,.mobile-link');
+
+window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(section => {
+        const sectionTop = section.offsetTop;
+        if (pageYOffset >= sectionTop - 100) {
+            current = section.getAttribute('id');
+        }
+    });
+
+    navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.dataset.target === current) {
+            link.classList.add('active');
+        }
+    });
+});
+    // SCRIPT BUAT ACTIVE STATE + SMOOTH SCROLL
+    document.addEventListener('DOMContentLoaded', () => {
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const menuIcon = document.getElementById('mobile-menu-icon');
+
+    if(menuBtn) {
+        menuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+            menuIcon.classList.toggle('fa-bars');
+            menuIcon.classList.toggle('fa-xmark');
+        });
+    }
+
+    document.querySelectorAll('.mobile-nav-link,.nav-link').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetId = link.getAttribute('href');
+            const targetSection = document.querySelector(targetId);
+            if(targetSection) targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            if(mobileMenu) mobileMenu.classList.add('hidden');
+            if(menuIcon) {
+                menuIcon.classList.add('fa-bars');
+                menuIcon.classList.remove('fa-xmark');
+            }
+        });
+    });
+
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link,.mobile-nav-link');
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const id = entry.target.getAttribute('id');
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.dataset.target === id) link.classList.add('active');
+                });
+            }
+        });
+    }, { rootMargin: "-40% 0px -60% 0px" });
+
+    sections.forEach(section => observer.observe(section));
+
+    const firstLink = document.querySelector('.nav-link[data-target="profil"]');
+    if(firstLink) firstLink.classList.add('active');
+});
+
+    // ========== MOCK DATA TARUH DI ATAS SEBELUM DIPAKE ==========
+    const mockNewsList = [
+        { id: 'b1', category: 'Gotong Royong', date: '2026-07-12', title: 'Kerja Bakti Rutin Pembersihan Saluran Air', description: 'Warga RT 04 & 05 bergotong royong membersihkan saluran air dan lingkungan sekitar menyambut musim hujan.', image: 'https://picsum.photos/seed/kb/800/600', body: `<p class="font-semibold text-lg text-gray-900 mb-4">Dusun Salehan kembali menunjukkan semangat guyub rukun melalui kegiatan kerja bakti pembersihan lingkungan rutin.</p><p>Fokus utama kerja bakti kali ini adalah pembersihan saluran pembuangan air dan selokan di sepanjang jalan utama RT 04 dan RT 05 demi mengantisipasi potensi banjir saat musim hujan tiba.</p>` },
+        { id: 'b2', category: 'HUT RI', date: '2026-08-17', title: 'Semarak Lomba Kemerdekaan 17 Agustus', description: 'Kemeriahan perayaan kemerdekaan dengan berbagai lomba seru bagi anak-anak hingga warga dewasa.', image: 'https://picsum.photos/seed/17an/800/600', body: `<p class="font-semibold text-lg text-gray-900 mb-4">Perayaan HUT RI di Dusun Salehan berlangsung meriah di lapangan desa.</p><p>Acara diisi dengan jalan sehat, lomba anak-anak, hingga lomba tarik tambang antar RT yang mempererat keakraban antar warga.</p>` },
+        { id: 'b3', category: 'Karang Taruna', date: '2026-08-05', title: 'Rapat Pemuda Bahas Pemasaran Digital UMKM', description: 'Pemuda karang taruna berinisiatif mendampingi pelaku UMKM lokal untuk promosi secara online.', image: 'https://picsum.photos/seed/rapat/800/600', body: `<p class="font-semibold text-lg text-gray-900 mb-4">Pemuda Karang Taruna meluncurkan program pendampingan UMKM digital.</p><p>Dalam rapat koordinasi, disepakati program bantuan pembuatan titik Google Maps dan promosi produk desa di media sosial.</p>` }
+    ];
+    const mockUmkmList = [
+        { id: 'u1', name: 'Warung Makan Bu Tejo', category: 'Kuliner', description: 'Soto ayam segar, pecel lele, dan aneka masakan rumahan lezat.', phone: '6281234567890', image: 'https://picsum.photos/seed/umkm1/600/800' },
+        { id: 'u2', name: 'Bambu Lestari', category: 'Kriya', description: 'Kerajinan anyaman bambu perabot rumah tangga & hiasan.', phone: '6281234567890', image: 'https://picsum.photos/seed/umkm2/600/800' },
+        { id: 'u3', name: 'Toko Makmur Jaya', category: 'Toko', description: 'Menyediakan bahan pokok sembako, minyak, dan LPG 3kg.', phone: '6281234567890', image: 'https://picsum.photos/seed/umkm3/600/800' },
+        { id: 'u4', name: 'Jajanan Mbak Nur', category: 'Kuliner', description: 'Aneka kue basah, lemper, pastel, dan pesanan snack box.', phone: '6281234567890', image: 'https://picsum.photos/seed/umkm4/600/800' }
+    ];
+    const categoryColors = { 'Kuliner': 'bg-red-500', 'Kriya': 'bg-amber-500', 'Toko': 'bg-blue-500', 'Jasa': 'bg-purple-500', 'Lainnya': 'bg-gray-600' };
+    
+    // ========== FETCH UMKM - PAKE supabaseClient ==========
+    // 1. FUNGSI INIT HARUS DI ATAS
+    let supabaseClient;
+    async function initSupabase() {
+    try {
+        supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY) // <- ini juga
+        console.log('Supabase Connected ✅')
+    } catch (error) {
+        console.error('Gagal connect Supabase:', error)
+    }
+}
+
+// 2. FUNGSI DASHBOARD
+async function loadUMKMDashboard() {
+    const { data, error } = await supabaseClient
+        .from('umkm')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(3)
+
+    const listUMKM = document.getElementById('list-umkm')
+    if (!listUMKM) return;
+    
+    if (error || !data || data.length === 0) {
+        listUMKM.innerHTML = `<p class="text-gray-400 text-sm">Belum ada UMKM.</p>`
+        return
+    }
+
+    listUMKM.innerHTML = data.map(item => `
+        <a href="./detail-umkm.html?id=${item.id}" class="flex items-center gap-4 p-3 rounded-xl hover:bg-salehan-50/50 transition-all group">
+            <img src="${item.image || 'https://placehold.co/200x200?text=UMKM'}" alt="${item.name}" class="w-14 h-14 rounded-lg object-cover">
+            <div class="flex-1">
+                <h3 class="font-bold text-gray-900 text-sm group-hover:text-salehan-700">${item.name}</h3>
+                <p class="text-xs text-gray-500">${item.category}</p>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-300 group-hover:text-salehan-600"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+    `).join('')
+}
+
+// 3. FUNGSI HOMEPAGE 3 DATA
+async function loadUMKMHomepage() {
+    const { data, error } = await supabaseClient
+        .from('umkm')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(3)
+
+    const container = document.getElementById('umkm-container')
+    const emptyState = document.getElementById('empty-state')
+    if (!container) return;
+    
+    if (error || !data || data.length === 0) {
+        container.classList.add('hidden')
+        emptyState.classList.remove('hidden')
+        return
+    }
+
+    container.classList.remove('hidden')
+    emptyState.classList.add('hidden')
+
+    container.innerHTML = data.map(item => `
+        <a href="./detail-umkm.html?id=${item.id}" data-aos="fade-up" class="group bg-white rounded-2xl shadow-sm border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex-col">
+            <div class="relative w-full aspect-[4/3] overflow-hidden">
+                <img src="${item.image || 'https://placehold.co/600x400?text=UMKM'}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                <span class="absolute top-3 left-3 bg-salehan-600/90 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-1 rounded-full">${item.category}</span>
+            </div>
+            <div class="p-4 sm:p-5 flex-col flex-1">
+                <h3 class="font-bold text-base sm:text-lg text-gray-900 mb-1 truncate group-hover:text-salehan-700">${item.name}</h3>
+                <p class="text-gray-500 text-sm line-clamp-2 h-10 mb-3">${item.description || ''}</p>
+                
+                <div class="mt-auto flex gap-2">
+                    <a href="https://wa.me/${item.whatsapp}" target="_blank" onclick="event.stopPropagation()" class="flex-1 flex items-center justify-center gap-2 bg-green-500 text-white text-xs font-bold py-2.5 rounded-lg hover:bg-green-600 transition">
+                        <i class="fa-brands fa-whatsapp"></i> WA
+                    </a>
+                    <a href="${item.maps_link || '#'}" target="_blank" onclick="event.stopPropagation()" class="flex-1 flex items-center justify-center gap-2 bg-blue-500 text-white text-xs font-bold py-2.5 rounded-lg hover:bg-blue-600 transition">
+                        <i class="fa-solid fa-location-dot"></i> Maps
+                    </a>
+                </div>
+            </div>
+        </a>
+    `).join('')
+}
+    async function fetchUmkmData() {
+        try {
+            const { data, error } = await supabaseClient
+                .from('umkm')
+                .select('*')
+                .order('id', { ascending: false });
+        
+            if (error) throw error;
+            if (data && data.length > 0) return data;
+            
+            console.warn('Tabel UMKM kosong, pake mock data');
+            return mockUmkmList;
+        } catch (err) { 
+            console.warn('Supabase UMKM error, fallback ke mock:', err.message);
+            const local = localStorage.getItem('salehanUmkmData');
+            return local? JSON.parse(local) : mockUmkmList;
+        }
+    }
+    
+    // ========== FETCH BERITA - PAKE supabaseClient ==========
+    async function fetchNewsData(limit = null) {
+    try {
+        let query = supabaseClient
+            .from('berita')
+            .select('*')
+            .order('date', { ascending: false }); // paling baru di atas
+        
+        if(limit) {
+            query = query.limit(limit) // kalau ada angka, cuma ambil segitu
+        }
+
+        const { data, error } = await query;
+        
+        if (error) throw error;
+        return data || [];
+    } catch (err) { 
+        console.warn('Supabase Berita error:', err.message);
+        return [];
+    }
+}
+async function loadBeritaDashboard() {
+    const listBeritaSidebar = document.getElementById('list-berita') // yg atas kecil "Berita Terbaru"
+    const listBeritaUtama = document.getElementById('kabar-terkini-container') // "Berita & Kegiatan Warga"
+    if(!listBeritaSidebar && !listBeritaUtama) return;
+
+    const { data, error } = await supabaseClient
+       .from('berita')
+       .select('*')
+       .order('created_at', { ascending: false })
+       .limit(6) // Ambil 6. 3 buat atas, 3 buat bawah
+
+    if (error) {
+        console.error('Error load berita:', error)
+        if(listBeritaSidebar) listBeritaSidebar.innerHTML = `<p class="text-red-500 text-sm p-4">Gagal memuat berita.</p>`
+        if(listBeritaUtama) listBeritaUtama.innerHTML = `<p class="text-red-500 text-sm p-4">Gagal memuat berita.</p>`
+        return
+    }
+    if (!data || data.length === 0) {
+        if(listBeritaSidebar) listBeritaSidebar.innerHTML = `<p class="text-gray-400 text-sm p-4">Belum ada berita.</p>`
+        if(listBeritaUtama) listBeritaUtama.innerHTML = `<p class="text-gray-400 text-sm p-4">Belum ada berita.</p>`
+        return
+    }
+
+    // BAGI DATA JADI 2: 3 ATAS BUAT SIDEBAR, 3 BAWAH BUAT UTAMA
+    const dataSidebar = data.slice(0, 3);  // index 0, 1, 2
+    const dataUtama = data.slice(3, 6);    // index 3, 4, 5
+
+    // 1. ISI BAGIAN "BERITA TERBARU" ATAS - 3 DATA PERTAMA
+    if(listBeritaSidebar) {
+        listBeritaSidebar.innerHTML = dataSidebar.map(item => `
+            <a href="./detail-berita.html?id=${item.id}" class="block p-3 rounded-lg hover:bg-salehan-50/50 transition-all group">
+                <div class="flex items-start gap-3">
+                    <img src="${item.image_url || item.image || 'https://picsum.photos/seed/'+item.id+'/200'}" alt="${item.title}" class="w-16 h-16 rounded-lg object-cover flex-shrink-0">
+                    <div class="flex-1">
+                        <span class="text-xs font-semibold text-green-600">${item.category || 'Umum'}</span>
+                        <h3 class="font-bold text-gray-900 text-sm mt-0.5 line-clamp-2 group-hover:text-green-700">${item.title}</h3>
+                        <p class="text-xs text-gray-500 mt-1">${new Date(item.created_at).toLocaleDateString('id-ID', {day: 'numeric', month: 'short'})}</p>
+                    </div>
+                </div>
+            </a>
+        `).join('')
+    }
+
+    // 2. ISI BAGIAN "BERITA & KEGIATAN WARGA" BAWAH - 3 DATA SELANJUTNYA
+    if(listBeritaUtama) {
+        // kalau data kurang dari 6, fallback pake dataSidebar biar ga kosong
+        const dataToRender = dataUtama.length > 0 ? dataUtama : dataSidebar;
+        
+        listBeritaUtama.innerHTML = dataToRender.map(item => `
+            <a href="./detail-berita.html?id=${item.id}" data-aos="fade-up" class="block bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-xl transition-all duration-300 group">
+                <div class="relative">
+                    <img src="${item.image_url || item.image || 'https://picsum.photos/seed/'+item.id+'/600'}" alt="${item.title}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300">
+                    <span class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-3 py-1 text-xs font-bold rounded-full text-green-700">${item.category || 'Umum'}</span>
+                </div>
+                <div class="p-5">
+                    <h3 class="font-bold text-lg text-gray-900 line-clamp-2 group-hover:text-green-700">${item.title}</h3>
+                    <p class="text-gray-600 text-sm mt-2 line-clamp-3">${item.description || ''}</p>
+                    <div class="flex items-center justify-between mt-4 text-xs text-gray-500">
+                        <span>${new Date(item.created_at).toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}</span>
+                        <span class="font-bold text-green-600 group-hover:underline">Baca Selengkapnya →</span>
+                    </div>
+                </div>
+            </a>
+        `).join('')
+    }
+}
+
+// Panggil pas halaman load
+// PANGGIL SEMUA FUNGSI SEKALI JALAN
+document.addEventListener('DOMContentLoaded', async () => {
+    await initSupabase(); // pastiin supabase udah connect dulu
+    loadBeritaDashboard();
+    loadUMKMDashboard();
+    loadUMKMHomepage();
+    if (typeof AOS !== 'undefined') AOS.init(); // kalau pake AOS
+})
+
+async function loadUMKMDashboard() {
+    const { data, error } = await supabaseClient
+        .from('umkm')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(3) // dashboard = 3 data
+
+    const listUMKM = document.getElementById('list-umkm')
+    if (!listUMKM) return; // biar ga error kalau element ga ada
+    
+    if (error || !data || data.length === 0) {
+        listUMKM.innerHTML = `<p class="text-gray-400 text-sm">Belum ada UMKM.</p>`
+        return
+    }
+
+    listUMKM.innerHTML = data.map(item => `
+        <a href="./detail-umkm.html?id=${item.id}" class="flex items-center gap-4 p-3 rounded-xl hover:bg-salehan-50/50 transition-all group">
+            <img src="${item.image || 'https://placehold.co/200x200?text=UMKM'}" alt="${item.name}" class="w-14 h-14 rounded-lg object-cover">
+            <div class="flex-1">
+                <h3 class="font-bold text-gray-900 text-sm group-hover:text-salehan-700">${item.name}</h3>
+                <p class="text-xs text-gray-500">${item.category}</p>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-300 group-hover:text-salehan-600"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+    `).join('')
+}
+
+    
+async function loadUMKMHomepage() {
+    const { data, error } = await supabaseClient
+        .from('umkm')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(3) // homepage = 3 data terbaru
+
+    const container = document.getElementById('umkm-container')
+    const emptyState = document.getElementById('empty-state')
+    if (!container) return; // biar ga error kalau element ga ada
+    
+    if (error || !data || data.length === 0) {
+        container.classList.add('hidden')
+        emptyState.classList.remove('hidden')
+        return
+    }
+
+    container.classList.remove('hidden')
+    emptyState.classList.add('hidden')
+
+    container.innerHTML = data.map(item => `
+    <a href="./detail-umkm.html?id=${item.id}" data-aos="fade-up" class="group bg-white rounded-2xl shadow-sm border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex-col">
+        <div class="relative w-full aspect-[4/3] overflow-hidden">
+            <img src="${item.image || 'https://placehold.co/600x400?text=UMKM'}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+            <span class="absolute top-3 left-3 bg-salehan-600/90 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-1 rounded-full">${item.category}</span>
+        </div>
+        <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="font-bold text-base sm:text-lg text-gray-900 mb-1 truncate group-hover:text-salehan-700">${item.name}</h3>
+            <p class="text-gray-500 text-sm line-clamp-2 h-10 mb-3">${item.description || ''}</p>
+            
+            <div class="mt-auto flex gap-2">
+                <a href="https://wa.me/${item.whatsapp}" target="_blank" onclick="event.stopPropagation()" class="flex-1 flex items-center justify-center gap-2 bg-green-500 text-white text-xs font-bold py-2.5 rounded-lg hover:bg-green-600 transition">
+                    <i class="fa-brands fa-whatsapp"></i> WA
+                </a>
+                <a href="${item.maps_link || '#'}" target="_blank" onclick="event.stopPropagation()" class="flex-1 flex items-center justify-center gap-2 bg-blue-500 text-white text-xs font-bold py-2.5 rounded-lg hover:bg-blue-600 transition">
+                    <i class="fa-solid fa-location-dot"></i> Maps
+                </a>
+            </div>
+        </div>
+    </a>
+`).join('')
+}
+
+async function renderUMKM() {
+    const container = document.getElementById('umkm-container');
+    const emptyState = document.getElementById('empty-state');
+    if (!container) return;
+
+    const list = await fetchUmkmData();
+    container.innerHTML = '';
+    if (!list || list.length === 0) {
+        container.classList.add('hidden');
+        emptyState?.classList.remove('hidden');
+        return;
+    }
+    container.classList.remove('hidden');
+    emptyState?.classList.add('hidden');
+
+    list.forEach((item, index) => {
+        const colorClass = categoryColors[item.category] || categoryColors['Lainnya'];
+        const imgUrl = item.image || `https://picsum.photos/seed/${item.id}/600/800`;
+        const waLink = item.phone? `https://wa.me/62${item.phone.replace(/^0/, '')}` : '#';
+
+        // Icon Maps kecil di pojok. Cuma muncul kalau ada link
+        const iconMaps = item.maps_link ? `
+            <a href="${item.maps_link}" target="_blank" onclick="event.stopPropagation()"
+                class="absolute top-4 right-4 z-20 bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-all shadow-md">
+                <i class="fa-solid fa-location-dot text-blue-500 text-sm"></i>
+            </a>
+        ` : '';
+
+        const cardHTML = `
+            <div class="group relative h-[360px] sm:h-[390px] rounded-[1.8rem] overflow-hidden shadow-lg border border-gray-100" data-aos="fade-up" data-aos-delay="${(index % 4) * 100}">
+                <img src="${imgUrl}" alt="${item.name}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" onerror="this.src='https://picsum.photos/seed/${item.id}/600/800'">
+                
+                ${iconMaps} <!-- INI ICON MAPS NYA -->
+
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
+
+                <div class="absolute bottom-0 left-0 right-0 z-10 p-5 sm:p-6">
+                    <span class="${colorClass} text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-3 inline-block shadow">${item.category}</span>
+                    <h3 class="font-heading text-xl sm:text-2xl font-bold text-white mb-1.5 line-clamp-1">${item.name}</h3>
+                    <p class="text-gray-200 text-xs sm:text-sm mb-4 line-clamp-2 leading-relaxed">${item.description || ''}</p>
+
+                    <div class="flex gap-2">
+                        <a href="${waLink}" target="_blank" rel="noopener" onclick="event.stopPropagation()"
+                            class="flex-1 bg-[#25D366] hover:bg-[#20bd5a] active:scale-95 text-white text-center py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-md">
+                            <i class="fa-brands fa-whatsapp text-base"></i> WA
+                        </a>
+                        ${item.maps_link? `
+                        <a href="${item.maps_link}" target="_blank" onclick="event.stopPropagation()"
+                            class="flex-1 bg-blue-500 hover:bg-blue-600 active:scale-95 text-white text-center py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-md">
+                            <i class="fa-solid fa-location-dot"></i> Maps
+                        </a>
+                        ` : ''}
+                    </div>
+                </div>
+
+                <a href="detail-umkm.html?id=${item.id}" class="absolute inset-0 z-0"></a>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', cardHTML);
+    });
+}
+    
+    async function renderBerita() {
+    const container = document.getElementById('kabar-terkini-container'); // <-- PENTING: ganti ke id punya lu
+    if (!container) return;
+    
+    const newsList = await fetchNewsData(3); // <-- KUNCINYA: cuma ambil 3
+    container.innerHTML = '';
+
+    if(newsList.length === 0) {
+        container.innerHTML = '<div class="text-center py-4 text-gray-500 col-span-3">Belum ada kabar</div>';
+        return;
+    }
+
+    newsList.forEach((item, index) => {
+        const formattedDate = item.date ? new Date(item.date).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'}) : 'Terkini';
+        
+        // CEK APAKAH BERITA BARU: kurang dari 3 hari
+        const daysDiff = (new Date() - new Date(item.date)) / (1000 * 60 * 60 * 24);
+        const isNew = daysDiff < 3;
+        const badgeBaru = isNew ? `<div class="absolute top-3 right-3 bg-red-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow-md animate-pulse">BARU</div>` : '';
+
+        const newsHTML = `
+        <a href="./detail-berita.html?id=${item.id}" 
+             class="block bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] hover:shadow-lg active:scale-[0.99] transition-all duration-300 group cursor-pointer" 
+             data-aos="fade-up" data-aos-delay="${index * 100}">
+            <div class="relative w-full h-48 sm:h-52 rounded-[1.5rem] overflow-hidden mb-4">
+                <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                
+                <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-md text-gray-900 text-xs font-bold px-3 py-1 rounded-full shadow-sm flex items-center gap-1">
+                    <i class="fa-regular fa-calendar text-salehan-500"></i> ${formattedDate}
+                </div>
+
+                ${badgeBaru} <!-- LABEL BARU MUNCUL DI SINI -->
+            </div>
+            <div class="px-2 pb-2">
+                <div class="text-salehan-600 font-bold text-xs uppercase tracking-wider mb-1.5">${item.category}</div>
+                <h3 class="font-heading text-lg sm:text-xl font-bold text-gray-900 mb-2 line-clamp-2 leading-snug group-hover:text-salehan-600 transition-colors">${item.title}</h3>
+                <p class="text-gray-500 text-xs sm:text-sm leading-relaxed line-clamp-2 mb-3">${item.description}</p>
+                <span class="text-xs font-bold text-gray-900 group-hover:text-salehan-600 inline-flex items-center gap-1">
+                    Baca Selengkapnya <i class="fa-solid fa-arrow-right text-xs transition-transform group-hover:translate-x-1"></i>
+                </span>
+            </div>
+        </a>
+        `;
+        container.insertAdjacentHTML('beforeend', newsHTML);
+    });
+}
+async function renderKabarTerkini() {
+    const container = document.getElementById('kabar-terkini-container'); 
+    if (!container) return;
+    
+    const newsList = await fetchNewsData(3); // <-- INI KUNCINYA. CUMA AMBIL 3
+    container.innerHTML = '';
+
+    if(newsList.length === 0) {
+        container.innerHTML = '<div class="text-center py-4 text-gray-500">Belum ada kabar</div>';
+        return;
+    }
+
+    newsList.forEach((item, index) => {
+        const formattedDate = item.date ? new Date(item.date).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'}) : 'Terkini';
+        const newsHTML = `
+        <a href="./detail-berita.html?id=${item.id}" 
+             class="block bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.04)] hover:shadow-lg active:scale-[0.99] transition-all duration-300 group cursor-pointer" 
+             data-aos="fade-up" data-aos-delay="${index * 100}">
+            <div class="relative w-full h-48 sm:h-52 rounded-[1.5rem] overflow-hidden mb-4">
+                <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-md text-gray-900 text-xs font-bold px-3 py-1 rounded-full shadow-sm flex items-center gap-1">
+                    <i class="fa-regular fa-calendar text-salehan-500"></i> ${formattedDate}
+                </div>
+            </div>
+            <div class="px-2 pb-2">
+                <div class="text-salehan-600 font-bold text-xs uppercase tracking-wider mb-1.5">${item.category}</div>
+                <h3 class="font-heading text-lg sm:text-xl font-bold text-gray-900 mb-2 line-clamp-2 leading-snug group-hover:text-salehan-600 transition-colors">${item.title}</h3>
+                <p class="text-gray-500 text-xs sm:text-sm leading-relaxed line-clamp-2 mb-3">${item.description}</p>
+                <span class="text-xs font-bold text-gray-900 group-hover:text-salehan-600 inline-flex items-center gap-1">
+                    Baca Selengkapnya <i class="fa-solid fa-arrow-right text-xs transition-transform group-hover:translate-x-1"></i>
+                </span>
+            </div>
+        </a>
+        `;
+        container.insertAdjacentHTML('beforeend', newsHTML);
+    });
+}
+    
+    let currentNewsData = [];
+    async function openNews(id) {
+    console.log("1. Diklik:", id, "tipe:", typeof id)
+    
+    if (currentNewsData.length === 0) {
+        currentNewsData = await fetchNewsData();
+        console.log("2. Data di load:", currentNewsData)
+    }
+
+    // PAKSA JADI STRING SEMUA BIAR COCOK
+    const data = currentNewsData.find(n => String(n.id) === String(id)) 
+
+    console.log("3. Data yang dipake:", data)
+
+    if(!data) {
+        alert("Berita tidak ditemukan. ID: " + id)
+        return;
+    }
+
+    document.getElementById('detail-title').innerText = data.title;
+    document.getElementById('detail-category').innerText = data.category;
+    const formattedDate = data.date ? new Date(data.date).toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'}) : 'Terkini';
+    document.getElementById('detail-date').innerHTML = `<i class="fa-regular fa-calendar mr-1.5"></i> ${formattedDate}`;
+    document.getElementById('detail-image').src = data.image;
+    document.getElementById('detail-body').innerHTML = data.body || `<p>${data.description}</p>`;
+
+    const overlay = document.getElementById('news-detail-overlay');
+    overlay.style.transform = 'translateX(0)';
+    document.body.classList.add('overflow-hidden');
+    overlay.scrollTo(0, 0);
+}
+
+function closeNews() {
+    const overlay = document.getElementById('news-detail-overlay');
+    overlay.style.transform = 'translateX(100%)'; // PAKSA NUTUP
+    setTimeout(() => {
+        document.body.classList.remove('overflow-hidden');
+    }, 500);
+}
+
+function copyLink(e) {
+    navigator.clipboard.writeText(window.location.href); // lebih modern
+    const btn = e.currentTarget;
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-check text-salehan-500"></i>';
+    setTimeout(() => btn.innerHTML = orig, 2000);
+}
+
+function openMapModal(url, name) {
+    document.getElementById('mapModal').classList.remove('hidden');
+    document.getElementById('mapModal').classList.add('flex');
+    document.getElementById('mapModalTitle').innerText = `Lokasi: ${name}`;
+    document.getElementById('mapFrame').src = url;
+    document.body.style.overflow = 'hidden';
+}
+
+function closeMapModal() {
+    document.getElementById('mapModal').classList.add('hidden');
+    document.getElementById('mapModal').classList.remove('flex');
+    document.getElementById('mapFrame').src = '';
+    document.body.style.overflow = 'auto';
+}
+
+// Tutup kalau klik background
+document.getElementById('mapModal').addEventListener('click', function(e){
+    if(e.target === this) closeMapModal();
+})
+
+// FUNGSI BUKA MODAL
+function openUmkmModal(id = null) {
+    document.getElementById('modal-umkm').classList.remove('hidden');
+    document.getElementById('modal-umkm').classList.add('flex');
+    if(id){
+        const item = umkmData.find(x => x.id == id);
+        document.getElementById('umkm-modal-title').innerText = 'Edit UMKM';
+        document.getElementById('umkm-id').value = item.id;
+        document.getElementById('umkm-name').value = item.name || '';
+        document.getElementById('umkm-category').value = item.category || '';
+        document.getElementById('umkm-description').value = item.description || '';
+        document.getElementById('umkm-phone').value = item.phone || '';
+        document.getElementById('umkm-image').value = item.image || '';
+        document.getElementById('umkm-maps').value = item.maps_link || ''; // TAMBAH INI
+    } else {
+        document.getElementById('umkm-modal-title').innerText = 'Tambah UMKM';
+        document.getElementById('umkm-form').reset();
+    }
+}
+</script>
+
+<!-- MODAL UMKM -->
+<div id="modal-umkm" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <!-- Header -->
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 sticky top-0 bg-white rounded-t-2xl">
+            <h3 id="umkm-modal-title" class="text-lg font-bold text-slate-900">Tambah UMKM</h3>
+            <button onclick="closeUmkmModal()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Form -->
+        <form id="umkm-form" class="p-6 space-y-4">
+            <input type="hidden" id="umkm-id">
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Nama Usaha</label>
+                <input type="text" id="umkm-name" required class="w-full border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-salehan-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Kategori</label>
+                <select id="umkm-category" class="w-full border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-salehan-500">
+                    <option>Kuliner</option>
+                    <option>Kerajinan</option>
+                    <option>Jasa</option>
+                    <option>Retail</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Deskripsi</label>
+                <textarea id="umkm-description" rows="3" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-salehan-500"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Kontak WA</label>
+                <input type="text" id="umkm-phone" placeholder="08xxxxxxxxxx" class="w-full border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-salehan-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Link Gambar</label>
+                <input type="url" id="umkm-image" placeholder="https://..." class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-salehan-500">
+            </div>
+
+            <!-- INI KOLOM MAPS NYA -->
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">
+                    <i class="fa-solid fa-map-location-dot text-green-500 mr-1"></i> Link Google Maps
+                </label>
+                <input type="url" id="umkm-maps" placeholder="https://maps.google.com/?q=..."
+                       class="w-full border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-salehan-500">
+                <p class="text-xs text-slate-400 mt-1">Buka Gmaps > Bagikan > Salin Link</p>
+            </div>
+
+            <!-- Footer -->
+            <div class="flex gap-3 pt-4 border-t">
+                <button type="button" onclick="closeUmkmModal()" class="flex-1 bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl hover:bg-slate-300">Batal</button>
+                <button type="submit" class="flex-1 bg-salehan-500 text-white font-semibold py-2.5 rounded-xl hover:bg-salehan-600">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL UMKM -->
+<div id="modal-umkm" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl">
+        <div class="flex items-center justify-between p-6 border-b">
+            <h3 id="umkm-modal-title" class="text-lg font-bold">Tambah UMKM</h3>
+            <button onclick="closeUmkmModal()" class="p-2 hover:bg-slate-100 rounded-lg"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="umkm-form" class="p-6 space-y-4">
+            <input type="hidden" id="umkm-id">
+            <div><label class="block font-semibold mb-2">Nama Usaha</label><input type="text" id="umkm-name" required class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div><label class="block font-semibold mb-2">Kategori</label><input type="text" id="umkm-category" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div><label class="block font-semibold mb-2">Deskripsi</label><textarea id="umkm-description" rows="3" class="w-full border rounded-xl px-4 py-2.5"></textarea></div>
+            <div><label class="block font-semibold mb-2">Kontak WA</label><input type="text" id="umkm-phone" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div><label class="block font-semibold mb-2">Link Gambar</label><input type="url" id="umkm-image" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div>
+                <label class="block font-semibold mb-2"><i class="fa-solid fa-map-location-dot text-green-500 mr-1"></i> Link Google Maps</label>
+                <input type="url" id="umkm-maps" placeholder="https://maps.google.com/?q=..." class="w-full border rounded-xl px-4 py-2.5">
+            </div>
+            <div class="flex gap-3 pt-4">
+                <button type="button" onclick="closeUmkmModal()" class="flex-1 bg-slate-200 py-2.5 rounded-xl">Batal</button>
+                <button type="submit" class="flex-1 bg-salehan-500 text-white py-2.5 rounded-xl">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

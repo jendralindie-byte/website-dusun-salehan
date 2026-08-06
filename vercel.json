@@ -1,0 +1,8 @@
+{
+    "rewrites": [
+      { "source": "/berita", "destination": "/berita.html" },
+      { "source": "/umkm", "destination": "/umkm.html" },
+      { "source": "/detail-berita", "destination": "/detail-berita.html" },
+      { "source": "/detail-umkm", "destination": "/detail-umkm.html" }
+    ]
+  }

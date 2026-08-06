@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMKM Unggulan - Dusun Salehan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="./index.html" class="flex items-center gap-2 text-slate-900">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                <span class="font-bold">Kembali</span>
+            </a>
+            <h1 class="font-extrabold text-xl text-slate-900">UMKM Unggulan</h1>
+            <div class="w-20"></div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <div class="flex flex-col sm:flex-row gap-4 mb-6">
+            <input 
+                type="text" 
+                id="search-input"
+                placeholder="Cari nama UMKM..." 
+                class="flex-1 px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+            >
+            <select id="category-filter" class="px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                <option value="">Semua Kategori</option>
+                <option value="Kuliner">Kuliner</option>
+                <option value="Kriya">Kriya</option>
+                <option value="Toko">Toko</option>
+                <option value="Jasa">Jasa</option>
+            </select>
+        </div>
+
+        <div id="umkm-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+        <div id="pagination" class="flex justify-center items-center gap-2 mt-10 hidden">
+            <button id="prev-btn" class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed">Sebelumnya</button>
+            <span id="page-info" class="text-sm text-slate-600 px-3"></span>
+            <button id="next-btn" class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed">Berikutnya</button>
+        </div>
+
+        <div id="empty-state" class="text-center py-16 hidden">
+            <p class="text-slate-500">UMKM tidak ditemukan.</p>
+        </div>
+    </main>
+
+<script>
+const SUPABASE_URL = 'https://bazdgotwoimbulcoogyv.supabase.co' // GANTI
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJhemRnb3R3b2ltYnVsY29vZ3l2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2MDkxMDMsImV4cCI6MjEwMDE4NTEwM30.91D_i5IaS3LckuO8oma7uKoDTdMm0zk5G7_mF7aqevw' // GANTI
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+let currentPage = 1
+const perPage = 9
+let searchQuery = ''
+let categoryFilter = ''
+
+const umkmContainer = document.getElementById('umkm-container')
+const searchInput = document.getElementById('search-input')
+const categoryFilterEl = document.getElementById('category-filter')
+const pagination = document.getElementById('pagination')
+const prevBtn = document.getElementById('prev-btn')
+const nextBtn = document.getElementById('next-btn')
+const pageInfo = document.getElementById('page-info')
+const emptyState = document.getElementById('empty-state')
+
+async function loadUMKM() {
+    const from = (currentPage - 1) * perPage
+    const to = from + perPage - 1
+
+    let query = supabaseClient
+        .from('umkm')
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .range(from, to)
+
+    if (searchQuery) {
+        query = query.ilike('name', `%${searchQuery}%`)
+    }
+    if (categoryFilter) {
+        query = query.eq('category', categoryFilter)
+    }
+
+    const { data, error, count } = await query
+
+    if (error) {
+        umkmContainer.innerHTML = `<p class="text-red-500 col-span-3">Gagal load UMKM: ${error.message}</p>`
+        return
+    }
+
+    if (!data || data.length === 0) {
+        umkmContainer.innerHTML = ''
+        emptyState.classList.remove('hidden')
+        pagination.classList.add('hidden')
+        return
+    }
+
+    emptyState.classList.add('hidden')
+    renderUMKM(data)
+    renderPagination(count)
+}
+
+function renderUMKM(data) {
+    umkmContainer.innerHTML = data.map(item => `
+        <a href="./detail-umkm.html?id=${item.id}" class="bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition-all duration-200 group">
+            <img src="${item.image || 'https://placehold.co/600x400?text=UMKM'}" alt="${item.name}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200">
+            <div class="p-5">
+                <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded">${item.category}</span>
+                <h3 class="font-bold text-lg text-slate-900 mt-2 mb-1 group-hover:text-emerald-600">${item.name}</h3>
+                <p class="text-sm text-slate-600 mb-3 line-clamp-2">${item.description || 'Tidak ada deskripsi'}</p>
+                <div class="flex items-center gap-2 text-xs text-slate-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    ${item.phone || '-'}
+                </div>
+            </div>
+        </a>
+    `).join('')
+}
+
+function renderPagination(totalItems) {
+    const totalPages = Math.ceil(totalItems / perPage)
+    if (totalPages <= 1) {
+        pagination.classList.add('hidden')
+        return
+    }
+    pagination.classList.remove('hidden')
+    pageInfo.textContent = `Halaman ${currentPage} dari ${totalPages}`
+    prevBtn.disabled = currentPage === 1
+    nextBtn.disabled = currentPage === totalPages
+}
+
+prevBtn.addEventListener('click', () => {
+    if (currentPage > 1) {
+        currentPage--
+        loadUMKM()
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+})
+
+nextBtn.addEventListener('click', () => {
+    currentPage++
+    loadUMKM()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+})
+
+let searchTimeout
+searchInput.addEventListener('input', (e) => {
+    clearTimeout(searchTimeout)
+    searchTimeout = setTimeout(() => {
+        searchQuery = e.target.value
+        currentPage = 1
+        loadUMKM()
+    }, 300)
+})
+
+categoryFilterEl.addEventListener('change', (e) => {
+    categoryFilter = e.target.value
+    currentPage = 1
+    loadUMKM()
+})
+
+loadUMKM()
+</script>
+</body>
+</html>
